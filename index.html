@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zee API Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-[#0f172a] text-slate-200 min-h-screen">
+
+    <div class="max-w-6xl mx-auto px-6 py-10">
+        <div class="flex flex-col md:flex-row justify-between items-center mb-10 gap-6 bg-slate-800/50 p-6 rounded-3xl border border-slate-700">
+            <div>
+                <h1 class="text-3xl font-black text-white tracking-tight">API<span class="text-blue-500">DASHBOARD</span></h1>
+                <p class="text-slate-400">Monitoring Backend VPS Debian</p>
+            </div>
+            <div class="flex gap-2 bg-slate-900 p-2 rounded-2xl border border-slate-700">
+                <input id="vps-ip" type="text" value="23.137.105.195" 
+                       class="bg-transparent px-4 py-2 text-sm outline-none w-48 text-blue-400 font-mono" placeholder="IP VPS">
+                <button onclick="loadApis()" class="bg-blue-600 hover:bg-blue-700 px-6 py-2 rounded-xl text-sm font-bold transition">
+                    Connect
+                </button>
+            </div>
+        </div>
+
+        <div id="api-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            </div>
+
+        <div id="error-msg" class="hidden mt-10 p-8 bg-red-500/10 border border-red-500/50 rounded-3xl text-center">
+            <i class="fas fa-exclamation-circle text-red-500 text-3xl mb-4"></i>
+            <h2 class="text-xl font-bold text-white">Gagal Terhubung!</h2>
+            <p class="text-slate-400 mt-2">Pastikan VPS menyala dan port 3000 sudah dibuka (ufw allow 3000).</p>
+        </div>
+    </div>
+
+    <script>
+        async function loadApis() {
+            const ip = document.getElementById('vps-ip').value;
+            const grid = document.getElementById('api-grid');
+            const error = document.getElementById('error-msg');
+            
+            grid.innerHTML = '<div class="col-span-full text-center py-10 text-slate-500 animate-pulse">Menghubungkan ke VPS...</div>';
+            error.classList.add('hidden');
+
+            try {
+                // Kita tembak endpoint /api-list yang ada di VPS kamu
+                const response = await fetch(`http://${ip}:3000/api-list`);
+                const data = await response.json();
+
+                grid.innerHTML = ''; // Hapus loading
+                
+                data.forEach(api => {
+                    const card = `
+                        <div class="bg-slate-800 border border-slate-700 p-6 rounded-3xl hover:border-blue-500/50 transition-all group">
+                            <div class="flex justify-between items-start mb-4">
+                                <span class="text-[10px] font-bold px-2 py-1 rounded bg-blue-500/20 text-blue-400 border border-blue-500/30">GET</span>
+                                <div class="flex items-center gap-2">
+                                    <div class="w-2 h-2 rounded-full ${api.status === 'on' ? 'bg-green-500 shadow-[0_0_10px_#22c55e]' : 'bg-red-500'}"></div>
+                                    <span class="text-[10px] font-bold text-slate-500 uppercase">${api.status}</span>
+                                </div>
+                            </div>
+                            <h3 class="text-xl font-bold text-white mb-2">${api.name}</h3>
+                            <p class="text-slate-400 text-sm mb-6">${api.description || 'Tidak ada deskripsi.'}</p>
+                            <a href="http://${ip}:3000${api.path}" target="_blank" 
+                               class="block w-full text-center bg-slate-700 hover:bg-blue-600 text-white py-3 rounded-2xl text-sm font-bold transition-all">
+                                Buka Endpoint
+                            </a>
+                        </div>
+                    `;
+                    grid.innerHTML += card;
+                });
+            } catch (err) {
+                grid.innerHTML = '';
+                error.classList.remove('hidden');
+            }
+        }
+
+        // Jalankan saat pertama kali buka
+        window.onload = loadApis;
+    </script>
+</body>
+</html>
+
+
